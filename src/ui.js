@@ -1272,14 +1272,14 @@ function renderEggPickList() {
 // 退出选蛋页：返回孵蛋器（保留 _eggPickQuery 供下次继续搜索）
 export function closeIncubatorEggView() {
   _eggPickSlot = null;
-  import('../state.js').then(m => m.popNav());
+  import('./state.js').then(m => m.popNav());
   renderIncubatorView();
   showView('incubatorView');
 }
 
 // 进入选蛋独立页面
 export function showIncubatorEggView() {
-  import('../state.js').then(m => m.pushNav('incubatorEggView'));
+  import('./state.js').then(m => m.pushNav('incubatorEggView'));
   showView('incubatorEggView');
   renderEggPickList();
 }

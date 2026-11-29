@@ -35,15 +35,15 @@ function run(cmd, argv, opts = {}) {
   if (r.status !== 0) throw new Error(`${cmd} 失败（${r.status}）`);
 }
 
-const tmp = mkdtempSync(join(tmpdir(), 'pokeidle-kb-'));
-const tarPath = join(tmp, 'knowledge.tar.gz');
+const tmp = mkdtempSync(join(ROOT, '.tmp-kb-sync-'));
+const tarRel = join(tmp, 'knowledge.tar.gz').slice(ROOT.length + 1).replace(/\\/g, '/');
 try {
   console.log('[sync-kb] 打包 bot/knowledge …');
-  run('tar', ['-czf', tarPath, '-C', join(ROOT, 'bot'), 'knowledge']);
+  run('tar', ['--force-local', '-czf', tarRel, '-C', 'bot', 'knowledge']);
 
   console.log('[sync-kb] 上传脚本与打包文件 …');
   run('ssh', [...sshArgs, target, `mkdir -p ${REMOTE_DIR}`]);
-  run('scp', [...sshArgs, join(ROOT, 'tools', 'sync-kb-remote.py'), tarPath, `${target}:${REMOTE_DIR}/`]);
+  run('scp', [...sshArgs, 'tools/sync-kb-remote.py', tarRel, `${target}:${REMOTE_DIR}/`]);
 
   const remoteArgs = [
     `${REMOTE_DIR}/sync-kb-remote.py`,

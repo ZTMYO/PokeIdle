@@ -17,6 +17,7 @@ BASE = "http://127.0.0.1:6185"
 CONFIG = "/www/wwwroot/data/cmd_config.json"
 DEFAULT_KB = "口袋挂机"
 BATCH = 4  # 每次上传的文件数（接口上限 10，大文件拆小批更稳）
+EMBED_BATCH = 10  # 百炼 embedding 单批上限 10，超过会 400
 
 
 def api(method, path, token=None, **kwargs):
@@ -91,7 +92,7 @@ def upload_batch(session, token, kb_id, files, chunk_size, chunk_overlap):
                 "kb_id": kb_id,
                 "chunk_size": str(chunk_size),
                 "chunk_overlap": str(chunk_overlap),
-                "batch_size": "32",
+                "batch_size": str(EMBED_BATCH),
                 "tasks_limit": "3",
                 "max_retries": "3",
             },
@@ -122,7 +123,7 @@ def main():
 
     work = tempfile.mkdtemp(prefix="pokeidle-kb-")
     with tarfile.open(args.tar, "r:gz") as tf:
-        tf.extractall(work)
+        tf.extractall(work, filter="data")
     root = os.path.join(work, "knowledge")
 
     local = {}
@@ -156,7 +157,7 @@ def main():
         size = local[name][1]
         if len(docs) > 1:
             keep = [d for d in docs if d.get("file_size") == size]
-            if len(keep) == 1:
+            if keep:
                 dup_keep.append((name, keep[0]["doc_id"], [d["doc_id"] for d in docs if d["doc_id"] != keep[0]["doc_id"]]))
             else:
                 changed.append(name)
