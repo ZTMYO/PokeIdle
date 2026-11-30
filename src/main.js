@@ -41,6 +41,10 @@ import { startEventRefresh } from './server-events.js';
 import { startActivityRefresh } from './activity.js';
 import { startLotteryRefresh } from './lottery.js';
 import { DEV } from './build-info.js';
+import { initLongPress } from './long-press.js';
+
+// iOS Safari 不派发 contextmenu，长按功能要靠合成长按兜底（只在 iOS 启用）
+initLongPress();
 
 // 开发态直服 src 时，清掉同源残留的 Service Worker / Cache Storage：
 // 之前在同一地址跑过发布包，SW 会一直从缓存喂旧 JS，刷新也看不到 src 的改动。

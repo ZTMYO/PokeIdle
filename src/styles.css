@@ -45,8 +45,10 @@
   --mj-label-color: #dfe7e1;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; outline: none !important; user-select: none; -webkit-tap-highlight-color: transparent; }
-input, textarea { user-select: text; }
+/* iOS Safari 长按会弹「搜索/拷贝」系统菜单和放大镜，把游戏自己的长按逻辑全挡住了；
+   所以全局连 -webkit-touch-callout 一起关掉。输入框、可保存图片等例外在下面单独放开。 */
+* { box-sizing: border-box; margin: 0; padding: 0; outline: none !important; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 button { user-select: none; }
 button:focus { outline: none !important; box-shadow: none !important; }
 

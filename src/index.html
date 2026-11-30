@@ -161,7 +161,9 @@
             'visibility:visible;background:var(--console-body);' +
             'display:flex;align-items:center;justify-content:center;' +
             'padding:16px;box-sizing:border-box;overflow:auto;-webkit-overflow-scrolling:touch;' +
-            'font-family:monospace;-webkit-user-select:text;user-select:text');
+            'font-family:monospace;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default');
+          // 报错浮层里的文字要能长按选中复制：让 iOS 合成长按跳过整块
+          box.setAttribute('data-native-longpress', '');
 
           var card = document.createElement('div');
           // max-height + 内部滚动：小屏上按钮再多也压不出视口

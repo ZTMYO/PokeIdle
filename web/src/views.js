@@ -3372,7 +3372,9 @@ function openExternalUrl(url) {
 }
 
 function allowImageSave(img) {
-  // 全局禁用了右键菜单；图片单独放行给系统菜单，长按/右键才能“保存图片”
+  // 全局禁用了右键菜单；图片单独放行给系统菜单，长按/右键才能“保存图片”。
+  // data-native-longpress 让 iOS 的合成长按跳过它，否则系统长按会被合成右键截走
+  img.setAttribute('data-native-longpress', '');
   img.addEventListener('contextmenu', (e) => e.stopPropagation());
 }
 

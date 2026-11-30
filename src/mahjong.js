@@ -996,10 +996,7 @@ function bindTable(box) {
     onPlayerDiscard(+card.dataset.id);
   };
   // 右键按住手牌：显示牌库剩余张数
-  handEl0.addEventListener('contextmenu', e => e.preventDefault());
-  handEl0.addEventListener('mousedown', e => {
-    if (e.button !== 2) return;
-    const card = e.target.closest('.mj-card');
+  const showLeft = (card) => {
     if (!card) return;
     const id = +card.dataset.id;
     const sp = SPECIES.find(s => s.id === id);
@@ -1020,10 +1017,23 @@ function bindTable(box) {
     const w = popEl.offsetWidth;
     popEl.style.left = `${Math.max(w / 2 + 2, Math.min(cr.left - tr.left + cr.width / 2, tr.width - w / 2 - 2))}px`;
     popEl.style.top = `${cr.top - tr.top - 4}px`;
+  };
+  const hideLeft = () => { box.querySelector('#mjTenpaiPop').hidden = true; };
+  handEl0.addEventListener('mousedown', e => {
+    if (e.button !== 2) return;
+    showLeft(e.target.closest('.mj-card'));
   });
   handEl0.addEventListener('mouseup', e => {
     if (e.button !== 2) return;
-    box.querySelector('#mjTenpaiPop').hidden = true;
+    hideLeft();
+  });
+  // iOS Safari 不派发右键 mousedown：全局合成长按会派发 contextmenu，显示后自动收起
+  handEl0.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    showLeft(e.target.closest('.mj-card'));
+    clearTimeout(box._mjLeftTimer);
+    box._mjLeftTimer = setTimeout(hideLeft, 1600);
   });
   box.querySelector('#mjPon')?.addEventListener('click', onPlayerPon);
   box.querySelector('#mjRon')?.addEventListener('click', () => {
