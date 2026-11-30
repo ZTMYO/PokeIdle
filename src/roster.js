@@ -107,7 +107,7 @@ let _shinyFilter = '';  // 闪光：''=不限 | normal(非闪光) | shiny(闪光
 let _variantFilter = ''; // 外观变体（时空扭曲）：''=不限 | any(全部变体) | rgb | polluted
 let _typeFilter = '';  // 属性筛选（''=全部）
 let _regionFilter = ''; // 地区筛选（''=全部）
-let _advFilter = null;  // 高级筛选配置（null=未启用）：{ poke, q, src, legend, shiny, variant, type, region, lvMin, lvMax, ivMin, ivMax, gender }
+let _advFilter = null;  // 高级筛选配置（null=未启用）：{ poke, q, src, legend, shiny, variant, type, region, lvMin, lvMax, ivMin, ivMax, ivCount, gender, evolvable, lock, ball }
 let _detailId = null;  // 当前详情个体 id（非空=处于详情页）
 let _detailFromView = null; // 详情跳转来源（捕获/孵蛋后“查看详情”进入时记录，返回列表后再返回时优先回来源）
 let _detailReturnFn = null; // 从悬赏提交/交换选择列表进入详情时注册的返回回调（返回时恢复来源列表）
@@ -231,6 +231,7 @@ function currentFilterPool() {
     if (adv.ivCount !== '' && adv.ivCount != null) pool = pool.filter(p => perfectIvCount(p) === Number(adv.ivCount));
     if (adv.gender) pool = pool.filter(p => ensureGender(p) === adv.gender);
     if (adv.evolvable) pool = pool.filter(canEvolveNow);
+    if (adv.lock) pool = pool.filter(p => adv.lock === 'locked' ? !!p.locked : !p.locked);
   } else {
     // 普通模式：来源 → 稀有度 → 闪光 →（时空扭曲）变体 → 属性 → 地区 → 搜索词
     // 大量出没（mass）归入「野生」（normal）；时空扭曲（twist）单列来源
@@ -2202,6 +2203,9 @@ function advFilterHtml() {
         <div class="adv-group"><div class="adv-group-name">进化</div><div class="adv-chips">
           ${chip('evolvable', '', '不限')}${chip('evolvable', '1', '可进化')}
         </div></div>
+        <div class="adv-group"><div class="adv-group-name">锁定</div><div class="adv-chips">
+          ${chip('lock', '', '不限')}${chip('lock', 'locked', '已锁定')}${chip('lock', 'unlocked', '未锁定')}
+        </div></div>
         <div class="adv-group"><div class="adv-group-name">球种</div><div class="adv-chips">
           ${chip('ball', '', '不限')}${chip('ball', 'master-ball', '大师球')}
         </div></div>
@@ -2378,6 +2382,7 @@ function bindAdvFilter(panel) {
       gender: getChips('gender'),
       ivCount: getChips('ivcount'),
       evolvable: getChips('evolvable'),
+      lock: getChips('lock'),
       ball: getChips('ball'),
     };
     if (_advFilter.evolvable) ensureEvoDataForFilter();
@@ -2429,7 +2434,7 @@ function removeAdvBadge(F, k) {
 
 // 所有条件均为默认/不限时视为空筛选：恢复到未启用状态
 function advIsEmpty(F) {
-  return !(F.poke || F.q || F.legend || F.shiny || F.variant || F.src || F.gender || F.evolvable || F.ball
+  return !(F.poke || F.q || F.legend || F.shiny || F.variant || F.src || F.gender || F.evolvable || F.lock || F.ball
     || (F.type && F.type.length) || F.region
     || (Number(F.lvMin) > 0) || (Number(F.lvMax) < 100)
     || (Number(F.ivMin) > 0) || (Number(F.ivMax) < 186)
@@ -2470,6 +2475,8 @@ function advFilterBadges(F) {
   if (F.ivCount !== '' && F.ivCount != null) parts.push({ k: 'ivcount', t: `恰好${F.ivCount}V` });
   if (F.gender) parts.push({ k: 'gender', t: F.gender === 'male' ? '雄性' : F.gender === 'female' ? '雌性' : '无性' });
   if (F.evolvable) parts.push({ k: 'evolvable', t: '可进化' });
+  if (F.lock === 'locked') parts.push({ k: 'lock', t: '已锁定' });
+  if (F.lock === 'unlocked') parts.push({ k: 'lock', t: '未锁定' });
   return parts.map(b => `<span class="adv-bar-chip" data-key="${b.k}">${b.t}</span>`).join('');
 }
 
