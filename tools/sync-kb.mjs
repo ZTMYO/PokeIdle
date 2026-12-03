@@ -4,6 +4,7 @@
 //   node tools/sync-kb.mjs                只对比（缺篇 / 变化 / 重复 / 多余）
 //   node tools/sync-kb.mjs --apply        上传缺失/变化、删除重复旧副本
 //   node tools/sync-kb.mjs --apply --prune  同时删除本地已不存在的远端文档（完整镜像）
+//   node tools/sync-kb.mjs --apply --reset  删掉整个知识库后按原配置重建，再全量重传（清掉历史孤儿分块/索引）
 //
 // 依赖 tools/pokeidledeploy.config.json 里的 SSH（host/user/key）、本机 tar/scp/ssh。
 import { spawnSync } from 'node:child_process';
@@ -20,6 +21,7 @@ const REMOTE_PY = '/root/.local/share/uv/tools/astrbot/bin/python';
 const args = process.argv.slice(2);
 const apply = args.includes('--apply');
 const prune = args.includes('--prune');
+const reset = args.includes('--reset');
 
 if (!existsSync(CFG_PATH)) {
   console.error('缺少 tools/pokeidledeploy.config.json（SSH 配置）');
@@ -39,7 +41,9 @@ const tmp = mkdtempSync(join(ROOT, '.tmp-kb-sync-'));
 const tarRel = join(tmp, 'knowledge.tar.gz').slice(ROOT.length + 1).replace(/\\/g, '/');
 try {
   console.log('[sync-kb] 打包 bot/knowledge …');
-  run('tar', ['--force-local', '-czf', tarRel, '-C', 'bot', 'knowledge']);
+  // --force-local 只有 GNU tar 支持，Windows 自带的 bsdtar 不认
+  const tarLocal = process.platform === 'win32' ? [] : ['--force-local'];
+  run('tar', [...tarLocal, '-czf', tarRel, '-C', 'bot', 'knowledge']);
 
   console.log('[sync-kb] 上传脚本与打包文件 …');
   run('ssh', [...sshArgs, target, `mkdir -p ${REMOTE_DIR}`]);
@@ -50,6 +54,7 @@ try {
     '--tar', `${REMOTE_DIR}/knowledge.tar.gz`,
     ...(apply ? ['--apply'] : []),
     ...(prune ? ['--prune'] : []),
+    ...(reset ? ['--reset'] : []),
   ];
   console.log(`[sync-kb] 远端执行${apply ? '（应用）' : '（对比）'} …\n`);
   run('ssh', [...sshArgs, target, `${REMOTE_PY} ${remoteArgs.join(' ')}`]);

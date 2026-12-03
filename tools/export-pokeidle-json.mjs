@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ITEM_NAMES, ITEM_DESC, CANDY_EXCHANGE, EVO_PRICES, MINT_NATURES, MINT_PRICE,
-  EVO_EXCLUSIVE_PRICE, ITEM_SELL_RATE, ITEM_SELL_OVERRIDE, TM_SHOP_DAILY,
+  EVO_EXCLUSIVE_PRICE, ITEM_SELL_RATE, ITEM_SELL_OVERRIDE, TM_SHOP_DAILY, LOTTERY_PRIZE_POOLS,
 } from '../src/config.js';
 import { NATURES } from '../src/battle-core.js';
 
@@ -179,7 +179,6 @@ function condText(c) {
   if (c.move) p.push(`掌握「${c.move}」`);
   if (c.region) p.push(`在${c.region}`);
   if (c.gender) p.push(c.gender === 'male' ? '雄性' : '雌性');
-  if (c.incense) p.push('开熏香');
   if (c.candy) p.push(`消耗${c.candy}糖果`);
   if (c.coin) p.push(`消耗${c.coin}游戏币`);
   if (c.nature) p.push(`性格为${Array.isArray(c.nature) ? c.nature.join('/') : c.nature}`);
@@ -379,21 +378,27 @@ function itemPrice(key) {
         : exclusiveSet.has(key) ? EVO_EXCLUSIVE_PRICE : null;
   return { shop, sell, shopKind };
 }
+// 每日抽奖（联网）：一等奖 Mega 石池、二/三等奖道具池，见 config.js 的 LOTTERY_PRIZE_POOLS
+const LOTTERY_KEYS = new Set(Object.values(LOTTERY_PRIZE_POOLS).flat());
 function itemSource(key) {
-  if (key === 'candy') return '挂机拾取、钓鱼、悬赏、对战、成就、派遣、出售道具、老虎机';
-  if (key === 'casinoCoin') return '游戏厅柜台 20 糖果 = 1 游戏币；游戏厅玩法';
-  if (key === 'ticket') return '限时活动「航海寻宝」提交悬赏';
-  if (key === 'exp-candy') return 'NPC 对战掉落、悬赏中档、放生经验池（3000 经验 = 1 颗）';
-  if (key === 'master-ball') return '挂机拾取、商店 2000 糖果、钓鱼、对战、派遣、悬赏、活动；老虎机不出';
-  if (key === 'shiny-charm') return '挂机拾取、商店 20000 糖果、钓鱼、对战、派遣、悬赏、活动；老虎机不出';
-  if (key === 'mystery-egg') return '挂机拾取、商店 100 糖果、钓鱼、老虎机、活动';
-  if (key === 'sweet-honey') return '挂机拾取、商店 40 糖果、钓鱼、对战、活动';
-  if (key === 'bike') return '自行车道骑完离开路段获得、商店 200 糖果';
-  if (key === 'poke-ball' || key === 'ultra-ball') return '挂机拾取、商店兑换、钓鱼、对战、派遣、悬赏、活动';
-  if (EVO_PRICES[key] != null || MINT_NATURES[key] || exclusiveSet.has(key)) {
-    return '商店「今日道具」（每天一批、每件限 1）、悬赏、派遣、钓鱼约 10%、NPC 对战、限时活动；不能路上拾取，老虎机不出';
-  }
-  return '按游戏内常规渠道获取';
+  let s = '';
+  let tail = '';
+  if (key === 'candy') s = '挂机拾取、钓鱼、悬赏、对战、成就、派遣、出售道具、老虎机、限时活动[联网]';
+  else if (key === 'casinoCoin') return '游戏厅柜台 20 糖果 = 1 游戏币；游戏厅玩法';
+  else if (key === 'ticket') s = '限时活动[联网]「航海寻宝」提交悬赏';
+  else if (key === 'exp-candy') s = 'NPC 对战掉落、悬赏中档、放生经验池（3000 经验 = 1 颗）、限时活动[联网]';
+  else if (key === 'master-ball') { s = '挂机拾取、商店 2000 糖果、钓鱼、对战、派遣、悬赏、限时活动[联网]'; tail = '；老虎机不出'; }
+  else if (key === 'shiny-charm') { s = '挂机拾取、商店 20000 糖果、钓鱼、对战、派遣、悬赏、限时活动[联网]'; tail = '；老虎机不出'; }
+  else if (key === 'mystery-egg') s = '挂机拾取、商店 100 糖果、钓鱼、老虎机、限时活动[联网]';
+  else if (key === 'sweet-honey') s = '挂机拾取、商店 40 糖果、钓鱼、对战、限时活动[联网]';
+  else if (key === 'bike') return '自行车道骑完离开路段获得、商店 200 糖果';
+  else if (key === 'poke-ball' || key === 'ultra-ball') s = '挂机拾取、商店兑换、钓鱼、对战、派遣、悬赏、限时活动[联网]';
+  else if (EVO_PRICES[key] != null || MINT_NATURES[key] || exclusiveSet.has(key)) {
+    s = '商店「今日道具」（每天一批、每件限 1）、悬赏、派遣、钓鱼约 10%、NPC 对战、限时活动[联网]';
+    tail = '；不能路上拾取，老虎机不出';
+  } else return '按游戏内常规渠道获取';
+  if (LOTTERY_KEYS.has(key)) s += '；每日抽奖[联网]';
+  return s + tail;
 }
 function itemEffect(key) {
   if (key === 'ultra-ball') return '高级精灵球；基础捕获率 70%，额外 +6% 绝对捕获率，对稀有/神兽更明显';

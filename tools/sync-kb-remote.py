@@ -76,6 +76,31 @@ def delete_doc(session, token, kb_id, doc_id):
         raise RuntimeError(str(data))
 
 
+def delete_kb(session, token, kb_id):
+    data = api("POST", "/api/kb/delete", token, json={"kb_id": kb_id})
+    if data.get("status") != "ok":
+        raise RuntimeError("删除知识库失败: " + str(data))
+
+
+def create_kb(session, token, old):
+    payload = {
+        "kb_name": old["kb_name"],
+        "description": old.get("description"),
+        "emoji": old.get("emoji"),
+        "embedding_provider_id": old.get("embedding_provider_id"),
+        "rerank_provider_id": old.get("rerank_provider_id") or None,
+        "chunk_size": old.get("chunk_size"),
+        "chunk_overlap": old.get("chunk_overlap"),
+        "top_k_dense": old.get("top_k_dense"),
+        "top_k_sparse": old.get("top_k_sparse"),
+        "top_m_final": old.get("top_m_final"),
+    }
+    data = api("POST", "/api/kb/create", token, json=payload)
+    if data.get("status") != "ok":
+        raise RuntimeError("重建知识库失败: " + str(data))
+    return data["data"]
+
+
 def upload_batch(session, token, kb_id, files, chunk_size, chunk_overlap):
     handles = []
     form = {}
@@ -118,8 +143,11 @@ def main():
     ap.add_argument("--tar", required=True, help="本地 bot/knowledge 打包的 tar.gz")
     ap.add_argument("--apply", action="store_true", help="真正执行上传/删除；默认只对比")
     ap.add_argument("--prune", action="store_true", help="删除本地已不存在的远端文档")
+    ap.add_argument("--reset", action="store_true", help="删除整个知识库后按原配置重建，再全量上传（清掉旧分块/索引）")
     ap.add_argument("--kb", default=DEFAULT_KB)
     args = ap.parse_args()
+    if args.reset and not args.apply:
+        ap.error("--reset 必须配合 --apply（只对比模式不能删库）")
 
     work = tempfile.mkdtemp(prefix="pokeidle-kb-")
     with tarfile.open(args.tar, "r:gz") as tf:
@@ -142,7 +170,15 @@ def main():
     if chunk_overlap >= chunk_size:
         chunk_overlap = max(0, min(chunk_size // 4, 180))
 
-    remote = list_docs(session, token, kb_id)
+    if args.reset:
+        print(f"[重置] 删除知识库「{kb.get('kb_name')}」及其全部分块与索引 …")
+        delete_kb(session, token, kb_id)
+        kb = create_kb(session, token, kb)
+        kb_id = kb["kb_id"]
+        print(f"[重置] 已按原配置重建，新 kb_id = {kb_id}\n")
+        remote = []
+    else:
+        remote = list_docs(session, token, kb_id)
     groups = defaultdict(list)
     for d in remote:
         groups[d["doc_name"]].append(d)

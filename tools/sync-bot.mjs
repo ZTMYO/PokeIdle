@@ -75,7 +75,6 @@ function edgeCondText(cond) {
   if (c.gender) bits.push(c.gender === 'female' ? '雌性' : '雄性');
   if (c.region) bits.push(`在${c.region}`);
   if (c.nature) bits.push(`性格为${Array.isArray(c.nature) ? c.nature.join('/') : c.nature}`);
-  if (c.incense) bits.push('开熏香');
   if (c.note) bits.push(c.note);
   return bits.join('、');
 }
