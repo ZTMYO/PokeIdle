@@ -108,6 +108,8 @@ let _variantFilter = ''; // 外观变体（时空扭曲）：''=不限 | any(全
 let _typeFilter = '';  // 属性筛选（''=全部）
 let _regionFilter = ''; // 地区筛选（''=全部）
 let _advFilter = null;  // 高级筛选配置（null=未启用）：{ poke, q, src, legend, shiny, variant, type, region, lvMin, lvMax, ivMin, ivMax, ivCount, gender, evolvable, lock, ball }
+let _advFromSearch = false; // 当前高级筛选是「仓库情况」借用来做精确匹配的（离开时还原 _advPrevForSearch）
+let _advPrevForSearch = null;
 let _detailId = null;  // 当前详情个体 id（非空=处于详情页）
 let _detailFromView = null; // 详情跳转来源（捕获/孵蛋后“查看详情”进入时记录，返回列表后再返回时优先回来源）
 let _detailReturnFn = null; // 从悬赏提交/交换选择列表进入详情时注册的返回回调（返回时恢复来源列表）
@@ -2986,17 +2988,23 @@ export function showRosterView(noNav, opts) {
     const h = rootEl.querySelector('.roster-header');
     if (h) h.style.display = '';
   }
-  // 搜索框只属于当前这次浏览：从其它页面重新进入时清空，否则「仓库情况」等入口预填的搜索词会一直留在框里，
+  // 搜索框只属于当前这次浏览：从其它页面重新进入时清空，否则上次留在框里的搜索词会一直带过去，
   // 之后从首页点经验糖果，选取页便会沿用旧搜索词，只显示命中的宝可梦而不是完整列表。
   // opts.keepSearch 保留（详情返回列表要还原进入详情前的搜索上下文）；仍在仓库视图内时同样保留
-  //（选取模式中重绘、糖果结算后回到选取列表）；opts.search 直接预填（「仓库情况」按图鉴编号搜索）。
+  //（选取模式中重绘、糖果结算后回到选取列表）。
   const searchInput = $('rosterSearchInput');
   if (searchInput) {
-    if (o.search != null) searchInput.value = o.search;
-    else if (!o.keepSearch && fromOtherView) searchInput.value = '';
+    if (!o.keepSearch && fromOtherView) searchInput.value = '';
     // 同步清空按钮显隐（有搜索词时显示清空按钮）
     const clearBtn = $('rosterSearchClear');
     if (clearBtn) clearBtn.style.display = searchInput.value.trim() ? '' : 'none';
+  }
+  // 兜底：上一次「仓库情况」借用的筛选若没走正常返回（如从搜索列表点进个体详情后一路退回），
+  // 重新进入仓库时还原，避免精确筛选残留到之后的正常浏览
+  if (fromOtherView && _advFromSearch && !o.advSearch) {
+    _advFilter = _advPrevForSearch;
+    _advPrevForSearch = null;
+    _advFromSearch = false;
   }
   const prog = $('rosterProgress');
   if (prog) prog.style.display = '';
@@ -3050,14 +3058,24 @@ export function showRosterDetailFromList(id, returnFn) {
   showRosterDetail(id);
 }
 
-// 从其他页面查看「仓库情况」：跳到仓库列表并预填搜索词（如交换详情页的「仓库情况」按钮）
+// 从其他页面查看「仓库情况」（交换详情页、图鉴详情页）：跳到仓库列表并精确筛出该宝可梦。
+// 不能用普通搜索框——普通搜索是子串模糊匹配（0025-1 会把 0025-10 / 0025-11 一起搜出来）；
+// 这里借高级筛选的 poke 条件（与面板里点选某一只同口径：String(p.species) === poke 精确匹配）。
 // returnFn：仓库页按返回时执行，负责切回来源视图并恢复其子页状态
 export function showRosterSearch(q, returnFn) {
   _detailEvoAllowed = false;
   _detailFromView = null;
   _detailReturnFn = typeof returnFn === 'function' ? returnFn : null;
-  // 不压栈：返回靠 returnFn 恢复来源视图。搜索词交给 showRosterView 预填（含清空按钮显隐同步）
-  showRosterView(true, { search: q || '' });
+  if (!_advFromSearch) _advPrevForSearch = _advFilter; // 记住进入前的筛选，离开时还原
+  _advFromSearch = true;
+  _advFilter = {
+    poke: String(q), q: '',
+    legend: '', shiny: '', variant: '', src: '', type: [], region: '',
+    lvMin: 0, lvMax: MAX_LEVEL, ivMin: 0, ivMax: 186,
+    ivCount: '', gender: '', evolvable: '', lock: '', ball: '',
+  };
+  // 不压栈：返回靠 returnFn 恢复来源视图。条件交给高级筛选预览条展示（可点 tag 或「清除筛选」取消）
+  showRosterView(true, { advSearch: true });
 }
 
 // 是否从悬赏提交/交换选择列表进入的详情页（返回时应直接恢复来源列表）
@@ -3066,11 +3084,17 @@ export function isRosterDetailFromList() {
 }
 
 // 从悬赏提交/交换选择列表进入的详情页按返回：清理详情状态，恢复来源列表
-// 列表搜索模式（showRosterSearch，_detailId 为空）同样走此返回，仅跳过详情清理
+// 「仓库情况」列表模式（showRosterSearch，_detailId 为空）同样走此返回，仅跳过详情清理
 export function leaveRosterDetailToList() {
   stopShinySparkleLoop($('rosterView'));
   const fn = _detailReturnFn;
   _detailReturnFn = null;
+  // 「仓库情况」借用高级筛选做精确匹配：离开时还原进入前的筛选状态
+  if (_advFromSearch) {
+    _advFilter = _advPrevForSearch;
+    _advPrevForSearch = null;
+    _advFromSearch = false;
+  }
   if (_detailId != null) {
     _detailId = null;
     _detailJumpedToPokedex = false;
@@ -3087,6 +3111,7 @@ export function leaveRosterDetailToList() {
     const clearBtn = $('rosterSearchClear');
     if (clearBtn) clearBtn.style.display = 'none';
   }
+  syncAdvFilterUi(); // 还原后同步搜索行 / 高级筛选预览条的显隐
   const rv = $('rosterView');
   if (rv) rv.style.display = 'none';
   if (fn) fn();

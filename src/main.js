@@ -242,7 +242,7 @@ function goBack() {
   // 相遇日志独立页：返回先回它所属的图鉴详情
   if (isPokedexLogsPage()) { backFromPokedexLogs(); return; }
   if (_pokedexInLogView && $('pokedexView')?.style.display === 'flex') { restorePokedex(); return; }
-  // 从悬赏提交/交换选择列表进入的详情，或「仓库情况」列表搜索（无详情）：按返回直接回来源视图
+  // 从悬赏提交/交换选择列表进入的详情，或「仓库情况」列表（无详情）：按返回直接回来源视图
   if (isRosterDetailFromList() && $('rosterView')?.style.display === 'flex') {
     leaveRosterDetailToList();
     return;

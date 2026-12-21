@@ -949,7 +949,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('.trade-ignore-all')) { ignoreAllOffers(); return; }
 
   const offerBtn = e.target.closest('[data-offer]');
-  // 「可培养」：没有直接合格的个体，跳去仓库并按需求物种名预填搜索
+  // 「可培养」：没有直接合格的个体，跳去仓库并精确筛出需求物种
   if (offerBtn && !offerBtn.disabled && offerBtn.dataset.cult === '1') {
     const o = (gameData.trades?.offers || []).find(x => x.id === offerBtn.dataset.offer);
     const wantPoke = o && getPokemonByIndex(o.want.species);
@@ -1010,7 +1010,7 @@ document.addEventListener('click', e => {
     }));
     return;
   }
-  // 详情页右上角「仓库情况」：跳转仓库列表并预填该宝可梦编号搜索，返回恢复交换详情
+  // 详情页右上角「仓库情况」：跳转仓库列表并精确筛出该宝可梦（高级筛选 poke 条件），返回恢复交换详情
   const rosterBtn = e.target.closest('[data-trade-roster]');
   if (rosterBtn) {
     const o = (gameData.trades?.offers || []).find(x => x.id === _tradeDetail);

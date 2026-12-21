@@ -9,6 +9,8 @@ import { acquireEntries, loadAcquire } from './acquire.js';
 const REGION_OPTIONS = ['全部地区', '关都', '城都', '丰缘', '神奥', '合众', '卡洛斯', '阿罗拉', '伽勒尔', '帕底亚'];
 const STAR_OUTLINE = '<svg class="pokedex-star-svg" viewBox="2 2 20.2 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.77272 14.5899L5.24822 20.9745C5.1866 21.2304 5.28549 21.498 5.49671 21.6536C5.70873 21.8087 5.99207 21.8238 6.21922 21.6891L11.9527 18.2844L17.6835 21.6891C17.787 21.7505 17.9027 21.7812 18.0178 21.7812C18.1547 21.7812 18.2907 21.7387 18.406 21.6543C18.6173 21.4985 18.7162 21.231 18.6545 20.9752L17.13 14.5905L22.1907 10.3017C22.3931 10.131 22.4721 9.85483 22.3911 9.60288C22.3106 9.35093 22.0855 9.17223 21.8217 9.15074L15.1466 8.59969L12.5534 2.54696C12.4506 2.30605 12.2138 2.15039 11.952 2.15039C11.6902 2.15039 11.4534 2.30605 11.3507 2.54696L8.7555 8.59969L2.08241 9.14997C1.81862 9.17165 1.59348 9.35026 1.51299 9.60226C1.43185 9.85421 1.51107 10.1304 1.7133 10.301L6.77272 14.5899ZM9.25537 9.87121C9.49689 9.85157 9.70763 9.69973 9.80309 9.47651L11.952 4.46477L14.0984 9.47589C14.1938 9.69898 14.4045 9.85095 14.646 9.87044L20.1387 10.3234L15.9763 13.851C15.7878 14.0102 15.7055 14.262 15.763 14.5023L17.022 19.7731L12.2871 16.9599C12.0816 16.837 11.8244 16.837 11.6189 16.9599L6.88149 19.7737L8.14037 14.5023C8.19791 14.262 8.11557 14.0102 7.92708 13.851L3.76593 10.3234L9.25537 9.87121Z" fill="currentColor"></path></svg>';
 const STAR_FILLED = '<svg class="pokedex-star-svg" viewBox="2 2 20.2 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.77272 14.5899L5.24822 20.9745C5.1866 21.2304 5.28549 21.498 5.49671 21.6536C5.70873 21.8087 5.99207 21.8238 6.21922 21.6891L11.9527 18.2844L17.6835 21.6891C17.787 21.7505 17.9027 21.7812 18.0178 21.7812C18.1547 21.7812 18.2907 21.7387 18.406 21.6543C18.6173 21.4985 18.7162 21.231 18.6545 20.9752L17.13 14.5905L22.1907 10.3017C22.3931 10.131 22.4721 9.85483 22.3911 9.60288C22.3106 9.35093 22.0855 9.17223 21.8217 9.15074L15.1466 8.59969L12.5534 2.54696C12.4506 2.30605 12.2138 2.15039 11.952 2.15039C11.6902 2.15039 11.4534 2.30605 11.3507 2.54696L8.7555 8.59969L2.08241 9.14997C1.81862 9.17165 1.59348 9.35026 1.51299 9.60226C1.43185 9.85421 1.51107 10.1304 1.7133 10.301L6.77272 14.5899Z" fill="currentColor"></path></svg>';
+// 「拥有数量」tab 卡右侧箭头（点它跳仓库查看精确筛选结果）
+const OWNED_ARROW_SVG = '<svg class="pokedex-owned-arrow" viewBox="0 0 1024 1024" width="10" height="10" aria-hidden="true"><path d="M777.216 479.232H167.936c-9.556992 0-17.408 3.072-23.552 9.216s-9.216 13.995008-9.216 23.552 3.072 17.408 9.216 23.552 13.995008 9.216 23.552 9.216h609.28L537.6 783.36c-6.144 6.827008-9.216 14.676992-9.216 23.552s3.243008 16.555008 9.728 23.04c6.484992 6.484992 14.164992 9.728 23.04 9.728s16.724992-3.072 23.552-9.216l294.912-294.912c6.144-6.827008 9.216-14.676992 9.216-23.552s-3.072-16.724992-9.216-23.552L584.704 193.536c-6.827008-6.144-14.676992-9.216-23.552-9.216s-16.555008 3.243008-23.04 9.728c-6.484992 6.484992-9.728 14.164992-9.728 23.04s3.072 16.724992 9.216 23.552l239.616 238.592z" fill="currentColor"></path></svg>';
 
 // 图鉴解锁/稀有度/闪光筛选：与仓库多级筛选一致
 // 解锁=已捕获过；普通/神兽按 legend；闪光=抓到过闪光（shinyCaught>0）
@@ -199,7 +201,6 @@ export function showEncounterLogs(pokemonIndex, fromLogsBack = false) {
   bindPokedexDetailSwipe(); // 详情页手势切上下一只（只需绑一次）
   const idx = String(pokemonIndex);
   if (!gameData.encounterLogs) gameData.encounterLogs = {};
-  const logs = gameData.encounterLogs[idx];
   const poke = getPokemonByIndex(pokemonIndex);
   const caughtEntry = gameData.pokedex[idx];
   const seenCount = caughtEntry?.seen || 0;
@@ -303,18 +304,18 @@ export function showEncounterLogs(pokemonIndex, fromLogsBack = false) {
         ? `<div style="font-size:10px;line-height:1.5;padding:2px 0 4px;opacity:.4;">？？？（获得后解锁）</div>`
         : `<div style="font-size:10px;line-height:1.5;padding:2px 0 4px;">${poke.description}</div>`;
     }
-    // 拥有数量：仓库中现存个体（含队伍/培育中的）
-    const ownedCount = (gameData.roster || []).filter(p => p.inRoster && isPokemon(p) && String(p.species) === idx).length;
-    html += `<div style="font-size:10px;line-height:1.6;padding:2px 0 4px;display:flex;align-items:center;${locked ? 'opacity:.4;' : ''}"><span style="flex-shrink:0;">拥有数量：</span><span>${ownedCount}</span></div>`;
     // 喜欢的食物
     if (poke && poke.foods && poke.foods.length && locked) {
-      html += `<div style="font-size:10px;line-height:1.6;padding:2px 0 4px;display:flex;align-items:center;opacity:.4;"><span style="flex-shrink:0;">爱吃的食物：</span><span>？？？</span></div>`;
+      html += `<div style="font-size:10px;line-height:1.6;padding:1px 0 4px;display:flex;align-items:center;opacity:.4;"><span style="flex-shrink:0;">爱吃的食物：</span><span>？？？</span></div>`;
     }
     if (!locked && poke && poke.foods && poke.foods.length) {
       const foodIcons = poke.foods.map(i =>
         `<img class="berry-icon" data-berry="${i}" data-tip="${BERRY_NAMES[BERRY_ICONS[i]]}" alt="树果${i + 1}" style="width:16px;height:16px;vertical-align:middle;cursor:pointer;" />`).join('');
-      html += `<div style="font-size:10px;line-height:1.6;padding:2px 0 4px;display:flex;align-items:center;"><span style="flex-shrink:0;">爱吃的食物：</span><span style="display:flex;align-items:center;">${foodIcons}</span></div>`;
+      html += `<div style="font-size:10px;line-height:1.6;padding:1px 0 4px;display:flex;align-items:center;"><span style="flex-shrink:0;">爱吃的食物：</span><span style="display:flex;align-items:center;">${foodIcons}</span></div>`;
     }
+    // 拥有数量：仓库中现存个体（含队伍/培育中的）。做成小 tab 卡，点击跳仓库并精确筛出本物种（同交换页「仓库情况」）
+    const ownedCount = (gameData.roster || []).filter(p => p.inRoster && isPokemon(p) && String(p.species) === idx).length;
+    html += `<button type="button" id="pokedexOwnedTab" class="pokedex-owned-tab" title="查看仓库中拥有的个体"${locked ? ' style="opacity:.4;"' : ''}><span>拥有数量：${ownedCount}</span>${OWNED_ARROW_SVG}</button>`;
     // 获取途径
     html += '<div id="pokedexAcqBox" class="pokedex-acq"></div>';
   }
@@ -341,6 +342,20 @@ export function showEncounterLogs(pokemonIndex, fromLogsBack = false) {
     e.stopPropagation();
     _detailScroll = $('pokedexList')?.scrollTop || 0;
     renderPokedexLogsPage(idx);
+  });
+
+  // 「拥有数量」tab 卡：跳仓库并精确筛出本物种（同交换页「仓库情况」），返回回到本详情页并保留滚动位置
+  $('pokedexOwnedTab')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const savedScroll = $('pokedexList')?.scrollTop || 0;
+    import('./roster.js').then(m => m.showRosterSearch(idx, () => {
+      showView('pokedexView');
+      const pl = $('pokedexList');
+      if (!pl) return;
+      const restore = () => { if (pl.isConnected && _curDetailIdx === idx) pl.scrollTop = savedScroll; };
+      restore();
+      requestAnimationFrame(restore);
+    }));
   });
 
   // 树果图标走降级链加载（中文文件名直接 <img> 在部分 WebView 下会失败）
@@ -461,19 +476,28 @@ export function restorePokedex() {
   const progEl = $('pokedexProgress');
   if (progEl) progEl.style.display = '';
   showPokedex();
-  // 恢复滚动位置（列表容器的滚动）：分片还在铺行，高度没成型前写会被夹住，多试几帧
-  const pl = $('pokedexList');
-  if (pl && pl.dataset.savedScroll) {
-    const top = Number(pl.dataset.savedScroll);
-    let tries = 0;
-    const apply = () => {
-      const next = $('pokedexList');
-      if (!next) return;
-      next.scrollTop = top;
-      if (Math.abs(next.scrollTop - top) > 1 && ++tries < 60) requestAnimationFrame(apply);
-    };
-    requestAnimationFrame(apply);
-  }
+  // 恢复滚动位置（见 restorePokedexScroll）
+  restorePokedexScroll(Number($('pokedexList')?.dataset.savedScroll || 0));
+}
+
+// 恢复图鉴列表滚动位置：showPokedex 是分片渲染（每帧 120 行），高度没长出来前写 scrollTop 会被浏览器夹住，
+// 只能逐帧重写；为了不让用户看到列表一帧帧往下挪，先在恢复期间把列表隐掉，位置站住后再显示
+function restorePokedexScroll(top) {
+  const list = $('pokedexList');
+  if (!list || !(top > 0)) return;
+  list.style.visibility = 'hidden';
+  let tries = 0;
+  const apply = () => {
+    const next = $('pokedexList');
+    if (!next) return;
+    next.scrollTop = top;
+    if (Math.abs(next.scrollTop - top) > 1 && ++tries < 60) {
+      requestAnimationFrame(apply);
+      return;
+    }
+    next.style.visibility = '';
+  };
+  requestAnimationFrame(apply);
 }
 
 export function matchPinyinPartial(query, pinyin) {
@@ -839,15 +863,8 @@ window.addEventListener('roster-changed', () => {
   const list = $('pokedexList');
   const top = list ? list.scrollTop : 0;
   showPokedex();
-  // 分片渲染期间高度还没成型，写一次会被浏览器夹住：反复试到位置站住
-  let tries = 0;
-  const apply = () => {
-    const next = $('pokedexList');
-    if (!next) return;
-    next.scrollTop = top;
-    if (Math.abs(next.scrollTop - top) > 1 && ++tries < 60) requestAnimationFrame(apply);
-  };
-  requestAnimationFrame(apply);
+  // 重刷也是分片渲染，同样用隐藏 + 逐帧回位，避免看到列表自己滚动
+  restorePokedexScroll(top);
 });
 
 // ===== 盒子（网格）视图 =====

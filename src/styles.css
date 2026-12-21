@@ -5633,6 +5633,32 @@ html[data-view="flowView"] .app-screen { margin-left: 2px; margin-right: 2px; }
 .pokedex-acq-text { min-width: 0; }
 .pokedex-acq-locked { opacity: 0.4; }
 
+/* 图鉴详情「拥有数量」小 tab 卡：点击跳仓库并精确筛出本物种（同交换页「仓库情况」） */
+.pokedex-owned-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 5px;
+  padding: 1px 8px;
+  font-size: 10px;
+  line-height: 1.6;
+  font-family: inherit;
+  color: var(--ui-color);
+  background: rgba(var(--ui-color-rgb), 0.06);
+  border: 1px solid rgba(var(--ui-color-rgb), 0.22);
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background 0.12s;
+}
+@media (hover: hover) {
+  .pokedex-owned-tab:hover { background: rgba(var(--ui-color-rgb), 0.14); }
+}
+.pokedex-owned-tab:active { background: rgba(var(--ui-color-rgb), 0.2); }
+.pokedex-owned-arrow { flex-shrink: 0; opacity: 0.75; }
+
 /* ---- 图鉴拼音搜索 ---- */
 .pokedex-search {
   position: relative;
@@ -8268,7 +8294,7 @@ html.ui-mobile .pokedex-box-idx { transform: scale(0.45); }
   object-fit: contain;
   image-rendering: pixelated;
 }
-/* 交换详情页右上角「仓库情况」按钮：跳转仓库并预填搜索 */
+/* 交换详情页右上角「仓库情况」按钮：跳转仓库并精确筛出该宝可梦 */
 .trade-check-roster {
   font-size: 9px;
   font-weight: 700;
